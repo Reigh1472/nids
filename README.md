@@ -1,6 +1,6 @@
 # Network Intrusion Detection on NSL-KDD
 
-Multi-class intrusion detection on the NSL-KDD dataset (KDDTrain+, 125,973 records, 41 features). Compares Random Forest and Logistic Regression, and tests the effect of SMOTE oversampling on rare attack classes.
+Multi-class intrusion detection on the NSL-KDD dataset (KDDTrain+, 125,973 records, 41 features). Compares Random Forest and Logistic Regression, and tests how the amount of SMOTE oversampling affects rare attack classes.
 
 ## Dataset
 
@@ -20,7 +20,9 @@ Attack types are grouped into 5 categories:
 - One-hot encoding of protocol_type, service, flag (122 features after encoding)
 - StandardScaler fit on the training set only
 - Models: Random Forest (100 trees), Logistic Regression (max_iter=1000)
-- SMOTE applied to the training set only, balancing all classes to 53,874 records. The test set is untouched.
+- SMOTE applied to the training set only. The test set is untouched.
+  - Full SMOTE: all classes balanced to 53,874 records (default behavior)
+  - Partial SMOTE: only R2L and U2R oversampled to chosen sizes
 
 ## Results
 
@@ -31,21 +33,35 @@ Per-class recall:
 | Model | DoS | Probe | R2L | U2R | normal |
 |---|---|---|---|---|---|
 | Random Forest | 1.000 | 0.997 | 0.975 | 0.900 | 0.999 |
-| Random Forest + SMOTE | 1.000 | 0.997 | 0.980 | 0.800 | 0.999 |
+| Random Forest + full SMOTE | 1.000 | 0.997 | 0.980 | 0.800 | 0.999 |
+| Random Forest + partial SMOTE (R2L 5000, U2R 1000) | 1.000 | 0.996 | 0.965 | 0.900 | 0.999 |
 | Logistic Regression | 0.998 | 0.970 | 0.849 | 0.600 | 0.990 |
-| Logistic Regression + SMOTE | 0.999 | 0.988 | 0.920 | 0.800 | 0.948 |
+| Logistic Regression + full SMOTE | 0.999 | 0.988 | 0.920 | 0.800 | 0.948 |
+| Logistic Regression + partial SMOTE (R2L 5000, U2R 1000) | 0.998 | 0.968 | 0.930 | 0.700 | 0.983 |
 
-Overall accuracy: RF 0.999, RF + SMOTE 0.999, LR 0.990, LR + SMOTE 0.970.
+Overall accuracy: RF 0.999, RF + full SMOTE 0.999, RF + partial SMOTE 0.999, LR 0.990, LR + full SMOTE 0.970, LR + partial SMOTE 0.987.
+
+## SMOTE size sweep (Logistic Regression)
+
+| R2L / U2R target size | R2L recall | R2L precision | U2R recall | U2R precision |
+|---|---|---|---|---|
+| 2000 / 200 | 0.894 | 0.672 | 0.700 | 0.875 |
+| 5000 / 1000 | 0.930 | 0.567 | 0.700 | 0.333 |
+| 10000 / 2000 | 0.940 | 0.505 | 0.700 | 0.233 |
+| 20000 / 5000 | 0.970 | 0.420 | 0.700 | 0.106 |
 
 ## Findings
 
 - Accuracy hides rare-class failures, so per-class recall was tracked.
 - Random Forest outperformed Logistic Regression on R2L (0.975 vs 0.849) and U2R (0.900 vs 0.600).
-- SMOTE raised Logistic Regression recall on R2L (0.849 to 0.920) and U2R (0.600 to 0.800), but precision dropped sharply (R2L 0.768 to 0.336, U2R 0.857 to 0.054) and normal recall fell from 0.990 to 0.948.
-- SMOTE had no clear effect on Random Forest.
+- Full SMOTE raised Logistic Regression recall on R2L (0.849 to 0.920) and U2R (0.600 to 0.800), but precision dropped sharply (R2L 0.768 to 0.336, U2R 0.857 to 0.054) and normal recall fell from 0.990 to 0.948.
+- Partial SMOTE gave a middle ground for Logistic Regression: R2L recall 0.930 with precision 0.567, and normal recall 0.983.
+- In the size sweep, larger oversampling raised R2L recall (0.894 to 0.970) while lowering its precision (0.672 to 0.420). U2R recall stayed at 0.700 while its precision fell from 0.875 to 0.106.
+- SMOTE had no clear effect on Random Forest, in either the full or partial setting.
 - U2R has only 10 test samples, so one misclassified record shifts recall by 10 percentage points.
 
 ## Limitations
 
 - The test split comes from KDDTrain+, so results are not comparable to evaluations on KDDTest+.
-- Full oversampling to the majority class was used. Partial oversampling was not tested.
+- Oversampling sizes were chosen by comparing results on the same test split, so the reported scores may be optimistic.
+- Each configuration was run once with a single random seed.
