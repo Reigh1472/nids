@@ -1,6 +1,6 @@
 # Network Intrusion Detection on NSL-KDD
 
-Multi-class intrusion detection on the NSL-KDD dataset (KDDTrain+, 125,973 records, 41 features). Compares Random Forest and Logistic Regression, and tests how the amount of SMOTE oversampling affects rare attack classes.
+Multi-class intrusion detection on the NSL-KDD dataset (KDDTrain+, 125,973 records, 41 features). Compares Random Forest and Logistic Regression, tests how the amount of SMOTE oversampling affects rare attack classes, and evaluates on the official KDDTest+.
 
 ## Dataset
 
@@ -50,6 +50,24 @@ Overall accuracy: RF 0.999, RF + full SMOTE 0.999, RF + partial SMOTE 0.999, LR 
 | 10000 / 2000 | 0.940 | 0.505 | 0.700 | 0.233 |
 | 20000 / 5000 | 0.970 | 0.420 | 0.700 | 0.106 |
 
+## Official KDDTest+ evaluation (Random Forest, binary)
+
+Random Forest (100 trees) trained on the full KDDTrain+ (125,973 records), evaluated on the official KDDTest+ (22,544 records). The 5 predicted categories were merged into normal / attack, because the Zenodo KDDTest+ labels are binary.
+
+| Class | Precision | Recall | F1 | Support |
+|---|---|---|---|---|
+| attack | 0.969 | 0.611 | 0.749 | 12,833 |
+| normal | 0.654 | 0.974 | 0.783 | 9,711 |
+
+Overall accuracy: 0.767.
+
+Confusion matrix (rows: actual, columns: predicted):
+
+| | predicted normal | predicted attack |
+|---|---|---|
+| actual normal | 9,456 | 255 |
+| actual attack | 4,992 | 7,841 |
+
 ## Findings
 
 - Accuracy hides rare-class failures, so per-class recall was tracked.
@@ -59,9 +77,12 @@ Overall accuracy: RF 0.999, RF + full SMOTE 0.999, RF + partial SMOTE 0.999, LR 
 - In the size sweep, larger oversampling raised R2L recall (0.894 to 0.970) while lowering its precision (0.672 to 0.420). U2R recall stayed at 0.700 while its precision fell from 0.875 to 0.106.
 - SMOTE had no clear effect on Random Forest, in either the full or partial setting.
 - U2R has only 10 test samples, so one misclassified record shifts recall by 10 percentage points.
+- On the official KDDTest+, accuracy dropped from 0.999 (internal split) to 0.767. The model rarely raised false alarms (255 of 9,711 normal records) but missed 4,992 of 12,833 attacks (attack recall 0.611).
+- The internal split and KDDTest+ results are not comparable. The internal split shares its distribution with the training data, while KDDTest+ has a different class distribution.
 
 ## Limitations
 
-- The test split comes from KDDTrain+, so results are not comparable to evaluations on KDDTest+.
-- Oversampling sizes were chosen by comparing results on the same test split, so the reported scores may be optimistic.
+- The internal split comes from KDDTrain+, so its results are not comparable to evaluations on KDDTest+.
+- Oversampling sizes were chosen by comparing results on the same internal test split, so the reported scores may be optimistic.
 - Each configuration was run once with a single random seed.
+- The official KDDTest+ evaluation covers Random Forest only, in binary form. SMOTE and Logistic Regression were not evaluated on KDDTest+.
